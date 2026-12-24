@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Лера ♥ Артём — Наш 2026</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1a202c;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff;
+  }
+  #game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  .pixel-btn {
+    background: #f6b922;
+    color: #1c1608;
+    border: 3px solid #1c1608;
+    box-shadow: inset -3px -3px 0 #c98a12, inset 3px 3px 0 #ffe07d, 0 4px 0 #000;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    padding: 13px 20px;
+    cursor: pointer;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pixel-btn:active {
+    transform: translateY(3px);
+    box-shadow: inset -2px -2px 0 #c98a12, inset 2px 2px 0 #ffe07d, 0 1px 0 #000;
+  }
+  .pixel-btn.secondary {
+    background: #e2e8f0;
+    color: #1c1608;
+    box-shadow: inset -3px -3px 0 #94a3b8, inset 3px 3px 0 #ffffff, 0 4px 0 #000;
+    font-size: 10px;
+    padding: 10px 14px;
+  }
+  #start-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    background: radial-gradient(circle at center, rgba(20, 26, 38, 0.12) 0%, rgba(10, 14, 22, 0.62) 100%);
+    padding: 16px;
+    text-align: center;
+  }
+  .title-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .main-title {
+    font-size: clamp(24px, 6vw, 46px);
+    color: #facc15;
+    text-shadow: 4px 4px 0 #1a1205, -2px -2px 0 #1a1205, 2px -2px 0 #1a1205, -2px 2px 0 #1a1205;
+    letter-spacing: 2px;
+  }
+  .year-sign {
+    background: #5c3a21;
+    color: #facc15;
+    border: 3px solid #1a1205;
+    padding: 4px 8px;
+    font-size: 10px;
+    box-shadow: 2px 2px 0 #000;
+    margin-bottom: 14px;
+  }
+  .heart-icon {
+    color: #ef4444;
+    font-size: clamp(22px, 5vw, 38px);
+    text-shadow: 3px 3px 0 #1a1205;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+  }
+  .subtitle {
+    font-family: 'Comfortaa', sans-serif;
+    font-weight: 700;
+    font-size: clamp(14px, 3.2vw, 19px);
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #0f172a;
+    margin-bottom: 24px;
+  }
+  .start-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  #loading-status {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: #f8fafc;
+    text-shadow: 2px 2px 0 #000;
+    white-space: nowrap;
+  }
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+  }
+  #chapters-box {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(255, 248, 231, 0.94);
+    border: 3px solid #1e1b18;
+    box-shadow: 3px 3px 0 #000;
+    padding: 6px 8px;
+    pointer-events: auto;
+    z-index: 18;
+  }
+  .chapters-toggle {
+    font-size: 8px;
+    color: #1e1b18;
+    background: none;
+    border: none;
+    font-family: 'Press Start 2P', monospace;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chapter-list {
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 2px solid #1e1b18;
+    width: 108px;
+  }
+  .chapter-list.open {
+    display: flex;
+  }
+  .chapter-item {
+    font-size: 7px;
+    padding: 4px 5px;
+    background: #e2e8f0;
+    color: #475569;
+    border: 2px solid #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+  .chapter-item.active {
+    background: #ffd43b;
+    color: #1c1608;
+    border-color: #1c1608;
+  }
+  .chapter-item.done {
+    background: #8ce99a;
+    color: #0b3d16;
+    border-color: #1c1608;
+  }
+  #bottom-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+    width: 94%;
+    max-width: 440px;
+  }
+  #action-btn {
+    width: 100%;
+    max-width: 340px;
+    font-size: 10px;
+    padding: 12px 14px;
+    display: none;
+  }
+  .walk-controls {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+  .walk-btn {
+    width: 58px;
+    height: 46px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 3px solid #1c1608;
+    box-shadow: 0 4px 0 #000;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 15px;
+    color: #1c1608;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .walk-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #000;
+    background: #ffd43b;
+  }
+  #chapter-banner {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 14, 24, 0.68);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    text-align: center;
+    padding: 20px;
+    pointer-events: none;
+  }
+  .chapter-tag { background: #ffd43b; color: #1c1608; border: 3px solid #1c1608; padding: 6px 14px; font-size: 10px; margin-bottom: 12px; }
+  .chapter-big-title { font-size: clamp(24px, 6vw, 44px); color: #ffffff; text-shadow: 4px 4px 0 #000; margin-bottom: 10px; }
+  .chapter-sub { font-family: 'Comfortaa', sans-serif; font-size: 15px; color: #f8fafc; }
+  #dialog-modal {
+    position: absolute;
+    bottom: 118px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 92%;
+    max-width: 440px;
+    background: #fff8e7;
+    color: #1c1608;
+    border: 4px solid #1c1608;
+    box-shadow: 6px 6px 0 #000;
+    padding: 15px;
+    z-index: 30;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .dialog-speaker { font-size: 10px; color: #d97706; }
+  .dialog-text { font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 15px; line-height: 1.4; }
+  .dialog-replies { display: flex; gap: 10px; flex-wrap: wrap; }
+  #chest-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 15, 25, 0.86);
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  #calendar-view {
+    background: #fffdf7;
+    color: #1c1608;
+    border: 4px solid #1c1608;
+    box-shadow: 8px 8px 0 #000;
+    width: 100%;
+    max-width: 500px;
+    padding: 18px 14px 16px;
+    position: relative;
+  }
+  .spiral-rings { display: flex; justify-content: space-around; margin-top: -28px; margin-bottom: 10px; }
+  .ring { width: 12px; height: 22px; background: #64748b; border: 3px solid #1c1608; border-radius: 6px; }
+  .cal-header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid #1c1608; padding-bottom: 10px; margin-bottom: 14px; }
+  .cal-title { font-size: 15px; color: #d97706; }
+  .cal-year { font-size: 11px; color: #475569; }
+  .months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .month-cell {
+    border: 3px solid #cbd5e1;
+    background: #f8fafc;
+    padding: 12px 4px;
+    text-align: center;
+    font-size: 8px;
+    color: #64748b;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .month-cell.visited { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+  .month-cell.current { background: #fef08a; border-color: #1c1608; color: #1c1608; box-shadow: 3px 3px 0 #1c1608; }
+  .jumping-sprites { display: flex; gap: 4px; margin-bottom: 4px; animation: charJump 0.55s infinite alternate ease-in-out; }
+  @keyframes charJump { 0% { transform: translateY(0); } 100% { transform: translateY(-7px); } }
+  #polaroid-view { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 560px; }
+  .polaroid-card { background: #ffffff; color: #1e293b; padding: 16px 16px 20px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75); position: relative; width: 100%; border-radius: 2px; }
+  .polaroid-tape { position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg); width: 90px; height: 24px; background: rgba(254, 240, 138, 0.78); border-left: 2px dashed rgba(0,0,0,0.15); border-right: 2px dashed rgba(0,0,0,0.15); }
+  .polaroid-body { display: flex; flex-direction: column; gap: 14px; }
+  @media (min-width: 600px) { .polaroid-body { flex-direction: row; align-items: center; } }
+  .polaroid-media-box {
+    width: 100%;
+    height: 300px;
+    background: #f1f5f9;
+    border: 2px solid #e2e8f0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+  @media (min-width: 600px) { .polaroid-media-box { width: 290px; height: 290px; } }
+  .polaroid-media-box img, .polaroid-media-box video {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .polaroid-caption-area { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 4px 6px; min-height: 54px; }
+  .polaroid-caption { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 18px; font-weight: 500; line-height: 1.45; color: #1e293b; word-break: break-word; }
+  .polaroid-counter { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 13px; color: #64748b; margin-top: 8px; }
+  .carousel-controls { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 14px; gap: 8px; }
+  #letter-modal { position: absolute; inset: 0; background: rgba(10, 14, 22, 0.88); z-index: 45; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .letter-paper { background: repeating-linear-gradient(#fffef9 0px, #fffef9 27px, #cbd5e1 28px); color: #1e293b; border: 4px solid #1c1608; box-shadow: 8px 8px 0 #000; width: 100%; max-width: 540px; max-height: 82vh; overflow-y: auto; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .letter-header { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #be123c; text-align: center; background: #fffef9; padding: 6px; }
+  .letter-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 28px; color: #0f172a; white-space: pre-line; }
+  #ending-screen { position: absolute; inset: 0; background: #000000; z-index: 60; display: none; opacity: 0; transition: opacity 2.5s ease-in-out; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #ending-main-text { font-family: "Times New Roman", Times, serif; font-size: clamp(28px, 6vw, 54px); color: #ffffff; letter-spacing: 1px; min-height: 64px; margin-bottom: 18px; }
+  #ending-sub-text { font-family: "Times New Roman", Times, serif; font-size: 15px; color: #94a3b8; opacity: 0; transition: opacity 1.8s ease; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="start-screen">
+    <div class="title-wrapper">
+      <span class="main-title">ЛЕРА</span>
+      <span class="heart-icon">♥</span>
+      <span class="main-title">АРТЁМ</span>
+    </div>
+    <div class="year-sign">2026</div>
+    <div class="subtitle">игра о нашем 2026</div>
+    <div class="start-choices">
+      <button class="pixel-btn" onclick="startGame()">▶ НАЧАТЬ</button>
+      <button class="pixel-btn secondary" onclick="startGame()">♥ ПОЙДЁМ ВСПОМИНАТЬ</button>
+    </div>
+    <div id="loading-status">загрузка воспоминаний...</div>
+  </div>
+
+  <div id="hud">
+    <div id="chapters-box">
+      <button class="chapters-toggle" onclick="toggleChapters()">
+        <span>ГЛАВЫ <span id="progress-count">0/12</span></span>
+        <span id="chapters-arrow">▼</span>
+      </button>
+      <div class="chapter-list" id="chapter-list"></div>
+    </div>
+
+    <div id="bottom-controls">
+      <button class="pixel-btn" id="action-btn" onclick="handleActionBtn()">★ ОТКРЫТЬ</button>
+      <div class="walk-controls">
+        <button class="walk-btn" id="btn-left">◀</button>
+        <button class="walk-btn" id="btn-right">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="chapter-banner">
+    <div class="chapter-tag" id="banner-tag">ГЛАВА 1</div>
+    <div class="chapter-big-title" id="banner-title">ЯНВАРЬ</div>
+    <div class="chapter-sub" id="banner-sub">Начало нашей истории в 2026</div>
+  </div>
+
+  <div id="dialog-modal">
+    <div class="dialog-speaker" id="dialog-speaker">ЛЕРА:</div>
+    <div class="dialog-text" id="dialog-text">Открываем сундук?</div>
+    <div class="dialog-replies" id="dialog-replies"></div>
+  </div>
+
+  <div id="chest-modal">
+    <div id="calendar-view">
+      <div class="spiral-rings"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div></div>
+      <div class="cal-header"><span class="cal-title" id="cal-month-name">ЯНВАРЬ</span><span class="cal-year">2026</span></div>
+      <div class="months-grid" id="months-grid"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="pixel-btn" onclick="openPolaroidCarousel()">СМОТРЕТЬ ФОТО ▶</button>
+      </div>
+    </div>
+    <div id="polaroid-view">
+      <div class="polaroid-card">
+        <div class="polaroid-tape"></div>
+        <div class="polaroid-body">
+          <div class="polaroid-media-box" id="polaroid-media-box"></div>
+          <div class="polaroid-caption-area">
+            <div class="polaroid-caption" id="polaroid-caption"></div>
+            <div class="polaroid-counter" id="polaroid-counter">1 / 1</div>
+          </div>
+        </div>
+      </div>
+      <div class="carousel-controls">
+        <button class="pixel-btn secondary" onclick="changeSlide(-1)">◀ НАЗАД</button>
+        <button class="pixel-btn secondary" onclick="changeSlide(1)">ВПЕРЁД ▶</button>
+        <button class="pixel-btn" id="finish-month-btn" style="display:none;" onclick="finishMonth()">ДАЛЬШЕ ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="letter-modal">
+    <div class="letter-paper">
+      <div class="letter-header">С Новым годом! Мой самый любимый!</div>
+      <div class="letter-body">С Новым годом, Темочка! Этот год был непростым, но мы прошли его вместе — через ссоры и примирения, расстояния и трудные решения, — и стали только ближе. Впереди 11 января, наш первый год вместе, и я до сих пор не могу поверить, что эта дата уже так близко. Спасибо тебе, Тема, за каждый день, за смех до утра, за объятия, в которых затихает весь мир, и за то, что ты стал моим домом. Пусть новый год принесет нам больше тихих вечеров, теплых слов и поводов для радости, а все наши планы обязательно сбудутся. Я желаю тебе здоровья, вдохновения и чтобы каждое утро начиналось с улыбки. А я обещаю быть рядом, беречь тебя и любить еще сильнее с каждым днем. С годовщиной нас и с Новым годом, темик, — пусть впереди будет еще много счастливых лет, наполненных любовью и теплом!</div>
+      <div style="display:flex; justify-content:center; margin-top:8px;">
+        <button class="pixel-btn" onclick="startFinaleFireworks()">ДАЛЬШЕ ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ending-screen">
+    <div id="ending-main-text"></div>
+    <div id="ending-sub-text">конец</div>
+  </div>
+</div>
+
+<audio id="bg-music" loop preload="auto"></audio>
+<audio id="fireworks-audio" preload="auto"></audio>
+<script>
+const FOLDER_KEYS = [
+  "RnEJFia7OT3zdg",
+  "7nd4tUTtZ7iydA",
+  "5wErPpqGb1gcoA",
+  "Ijh9p1PogG88BA",
+  "szyJP3nFch0srA",
+  "aqVdANzFADui1Q",
+  "I2sp21Y2epFXYQ",
+  "IXSVLSvwU--P1w",
+  "TTo0AhXsUfaQHA",
+  "opiGrnlBmCPigA",
+  "B_FhixO83IchnQ",
+  "nXi58FdQ2ehMYw",
+  "_EroNud1O8rCaA"
+];
+
+const MONTHS_INFO = [
+  { key: "январь", name: "ЯНВАРЬ", short: "ЯНВ", sub: "Зимняя сказка и начало пути" },
+  { key: "февраль", name: "ФЕВРАЛЬ", short: "ФЕВ", sub: "Тёплые встречи в холода" },
+  { key: "март", name: "МАРТ", short: "МАР", sub: "Первые весенние лучи" },
+  { key: "апрель", name: "АПРЕЛЬ", short: "АПР", sub: "Весна в самом разгаре" },
+  { key: "май", name: "МАЙ", short: "МАЙ", sub: "Цветущие вечера вместе" },
+  { key: "июнь", name: "ИЮНЬ", short: "ИЮН", sub: "Долгожданное лето" },
+  { key: "июль", name: "ИЮЛЬ", short: "ИЮЛ", sub: "Самые жаркие дни" },
+  { key: "август", name: "АВГУСТ", short: "АВГ", sub: "Закаты и звёздные ночи" },
+  { key: "сентябрь", name: "СЕНТЯБРЬ", short: "СЕН", sub: "Уютная золотая осень" },
+  { key: "октябрь", name: "ОКТЯБРЬ", short: "ОКТ", sub: "Тепло наших объятий" },
+  { key: "ноябрь", name: "НОЯБРЬ", short: "НОЯ", sub: "В ожидании первого снега" },
+  { key: "декабрь", name: "ДЕКАБРЬ", short: "ДЕК", sub: "Волшебство перед Новым годом" }
+];
+
+const monthMedia = Array.from({ length: 12 }, () => []);
+let totalMemoriesCount = 0;
+
+function cleanCaption(filename) {
+  let noExt = filename.replace(/\.[^/.]+$/, "");
+  let russianOnly = noExt.replace(/[^а-яА-ЯёЁ\s.,!?—\-]/g, " ");
+  russianOnly = russianOnly.replace(/\s+/g, " ").trim();
+  if (!/[а-яА-ЯёЁ]/.test(russianOnly)) return "";
+  russianOnly = russianOnly.replace(/подарил\s+пол/gi, "подарил под");
+  return russianOnly.charAt(0).toUpperCase() + russianOnly.slice(1);
+}
+
+async function loadAllYandexResources() {
+  const statusEl = document.getElementById("loading-status");
+  const bgMusic = document.getElementById("bg-music");
+  const fwAudio = document.getElementById("fireworks-audio");
+  const hostDisk = ["https://disk", "yandex", "ru/d/"].join(".");
+  const hostApi = ["https://cloud-api", "yandex", "net/v1/disk/public/resources?limit=100&preview_size=XL&preview_crop=false&public_key="].join(".");
+const promises = FOLDER_KEYS.map(async (key) => {
+    try {
+      const fullLink = hostDisk + key;
+      const res = await fetch(hostApi + encodeURIComponent(fullLink));
+      if (!res.ok) return;
+      const data = await res.json();
+      const folderName = (data.name || "").toLowerCase().trim();
+      const items = (data._embedded && data._embedded.items) ? data._embedded.items : [];
+
+      if (folderName.includes("песн") || folderName.includes("музык") || items.some(i => i.name && i.name.toLowerCase().endsWith(".mp3"))) {
+        for (const item of items) {
+          const low = (item.name || "").toLowerCase();
+          if (low.includes("восточн") || low.includes("звезд")) {
+            bgMusic.src = item.file;
+            bgMusic.load();
+          } else if (low.includes("фейерверк") || low.includes("салют")) {
+            fwAudio.src = item.file;
+            fwAudio.load();
+          }
+        }
+        return;
+      }
+
+             const mIndex = MONTHS_INFO.findIndex(m => folderName.includes(m.key));
+        if (mIndex !== -1) {
+          for (const item of items) {
+            if (item.type !== "file") continue;
+            const mime = item.mime_type || "";
+            const isVideo = mime.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(item.name);
+            const isImage = mime.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|heic)$/i.test(item.name);
+            if (!isVideo && !isImage) continue;
+
+            const mediaUrl = isVideo ? (item.file || item.preview) : (item.preview || item.file);
+            monthMedia[mIndex].push({
+              type: isVideo ? "video" : "image",
+              url: mediaUrl,
+              caption: cleanCaption(item.name)
+            });
+            totalMemoriesCount++;
+          }
+        }
+      } catch (e) {
+        console.warn("Ошибка загрузки папки:", key, e);
+      }
+    });
+
+    await Promise.all(promises);
+    statusEl.textContent = "загружено " + totalMemoriesCount + " воспоминаний • 12 глав";
+  }
+
+  let audioUnlocked = false;
+  function unlockIosAudio() {
+    if (audioUnlocked) return;
+    const bg = document.getElementById("bg-music");
+    const fw = document.getElementById("fireworks-audio");
+    if (bg && bg.src) {
+      bg.play().then(() => { audioUnlocked = true; }).catch(() => {});
+    }
+    if (fw && fw.src && fw.paused) {
+      fw.play().then(() => { fw.pause(); fw.currentTime = 0; }).catch(() => {});
+    }
+  }
+  document.addEventListener("touchstart", unlockIosAudio, { passive: true });
+  document.addEventListener("click", unlockIosAudio, { passive: true });
+
+  let musicFadeInterval = null;
+  const TARGET_BG_VOLUME = 0.6;
+
+  function fadeBgMusic(targetVol, duration = 800) {
+    const bgMusic = document.getElementById("bg-music");
+    if (!bgMusic || !bgMusic.src) return;
+    if (musicFadeInterval) clearInterval(musicFadeInterval);
+
+  if (targetVol > 0) {
+    bgMusic.volume = targetVol;
+    if (bgMusic.paused) {
+      bgMusic.play().catch(() => {});
+    }
+    return;
+  }
+
+  const steps = 15;
+  const stepTime = duration / steps;
+  const startVol = bgMusic.volume;
+  const delta = (targetVol - startVol) / steps;
+  let currentStep = 0;
+
+  musicFadeInterval = setInterval(() => {
+    currentStep++;
+    let nextVol = startVol + delta * currentStep;
+    nextVol = Math.max(0, Math.min(1, nextVol));
+    bgMusic.volume = nextVol;
+
+    if (currentStep >= steps) {
+      clearInterval(musicFadeInterval);
+      if (targetVol === 0) bgMusic.pause();
+    }
+  }, stepTime);
+}
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let width = window.innerWidth;
+let height = window.innerHeight;
+canvas.width = width;
+canvas.height = height;
+
+window.addEventListener("resize", () => {
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width;
+  canvas.height = height;
+});
+
+let gameState = "START";
+let playerProgress = 0;
+let completedMonths = new Array(12).fill(false);
+let activeMonthIndex = 0;
+let currentSlideIndex = 0;
+let viewedSlidesSet = new Set();
+let moveDir = 0;
+let walkFrame = 0;
+let lastBannerShownFor = -1;
+
+const snowflakes = Array.from({ length: 110 }, () => ({
+  x: Math.random() * 2000,
+  y: Math.random() * 1200,
+  r: 1.5 + Math.random() * 2.5,
+  speedY: 0.6 + Math.random() * 1.4,
+  speedX: -0.4 + Math.random() * 0.8
+}));
+
+let fireworks = [];
+
+const STEP_DISTANCE = 520;
+function getPathPoint(progress) {
+  const worldX = 160 + progress * STEP_DISTANCE;
+  const waveY = Math.sin(progress * 1.15) * 65;
+  return { x: worldX, y: height * 0.56 + waveY };
+}
+
+function toggleChapters() {
+  const list = document.getElementById("chapter-list");
+  const arrow = document.getElementById("chapters-arrow");
+  list.classList.toggle("open");
+  arrow.textContent = list.classList.contains("open") ? "▲" : "▼";
+}
+
+function renderSidebar() {
+  const list = document.getElementById("chapter-list");
+  list.innerHTML = "";
+  const doneCount = completedMonths.filter(Boolean).length;
+  document.getElementById("progress-count").textContent = doneCount + "/12";
+
+  MONTHS_INFO.forEach((m, idx) => {
+    const div = document.createElement("div");
+    div.className = "chapter-item";
+    if (completedMonths[idx]) div.classList.add("done");
+    else if (idx === activeMonthIndex) div.classList.add("active");
+
+    div.innerHTML = "<span>" + m.short + "</span><span>" + (completedMonths[idx] ? "✓" : (idx === activeMonthIndex ? "▶" : "•")) + "</span>";
+    list.appendChild(div);
+  });
+}
+
+function startGame() {
+  document.getElementById("start-screen").style.display = "none";
+  document.getElementById("hud").style.display = "block";
+  gameState = "PLAYING";
+  renderSidebar();
+  updateActionButton();
+  fadeBgMusic(TARGET_BG_VOLUME, 1000);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (gameState !== "PLAYING") return;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") moveDir = 1;
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") moveDir = -1;
+});
+
+window.addEventListener("keyup", (e) => {
+  if (["ArrowRight", "d", "D", "в", "В", "ArrowLeft", "a", "A", "ф", "Ф"].includes(e.key)) {
+    moveDir = 0;
+  }
+});
+
+const btnLeft = document.getElementById("btn-left");
+const btnRight = document.getElementById("btn-right");
+
+["touchstart", "mousedown"].forEach(evt => {
+  btnLeft.addEventListener(evt, (e) => { e.preventDefault(); moveDir = -1; });
+  btnRight.addEventListener(evt, (e) => { e.preventDefault(); moveDir = 1; });
+});
+["touchend", "mouseup", "mouseleave"].forEach(evt => {
+  btnLeft.addEventListener(evt, () => { moveDir = 0; });
+  btnRight.addEventListener(evt, () => { moveDir = 0; });
+});
+
+function getNearbyTarget() {
+  for (let i = 0; i < 12; i++) {
+    const chestPos = i + 1;
+    if (Math.abs(playerProgress - chestPos) < 0.24) {
+      return { type: "CHEST", index: i };
+    }
+  }
+  if (Math.abs(playerProgress - 13) < 0.28) {
+    return { type: "GIFT" };
+  }
+  return null;
+}
+
+function updateActionButton() {
+  const btn = document.getElementById("action-btn");
+  const near = getNearbyTarget();
+
+  if (near && near.type === "CHEST") {
+    btn.style.display = "inline-flex";
+    btn.textContent = "★ ОТКРЫТЬ: " + MONTHS_INFO[near.index].name;
+    return;
+  }
+  if (near && near.type === "GIFT") {
+    btn.style.display = "inline-flex";
+    btn.textContent = "🎁 ОТКРЫТЬ ПОДАРОК";
+    return;
+  }
+
+  btn.style.display = "none";
+}
+
+function handleActionBtn() {
+  const near = getNearbyTarget();
+  if (near && near.type === "CHEST") {
+    openChestDialog(near.index);
+  } else if (near && near.type === "GIFT") {
+    openFinalGiftDialog();
+  }
+}
+
+function triggerChapterBanner(monthIdx) {
+  if (lastBannerShownFor === monthIdx) return;
+  lastBannerShownFor = monthIdx;
+
+  const banner = document.getElementById("chapter-banner");
+  document.getElementById("banner-tag").textContent = "ГЛАВА " + (monthIdx + 1);
+  document.getElementById("banner-title").textContent = MONTHS_INFO[monthIdx].name;
+  document.getElementById("banner-sub").textContent = MONTHS_INFO[monthIdx].sub;
+  banner.style.display = "flex";
+
+  setTimeout(() => { banner.style.display = "none"; }, 950);
+}
+
+function openChestDialog(monthIdx) {
+  activeMonthIndex = monthIdx;
+  gameState = "MODAL";
+  moveDir = 0;
+
+  const modal = document.getElementById("dialog-modal");
+  document.getElementById("dialog-speaker").textContent = "ЛЕРА:";
+  document.getElementById("dialog-text").textContent = "Вот и " + MONTHS_INFO[monthIdx].name.toLowerCase() + "! Открываем сундук?";
+
+  const replies = document.getElementById("dialog-replies");
+  replies.innerHTML = '<button class="pixel-btn secondary" onclick="confirmOpenChest(' + monthIdx + ')">Артём: Да, открываем!</button> <button class="pixel-btn secondary" onclick="confirmOpenChest(' + monthIdx + ')">Артём: Конечно!</button>';
+  modal.style.display = "flex";
+}
+
+function confirmOpenChest(monthIdx) {
+  document.getElementById("dialog-modal").style.display = "none";
+  const chestModal = document.getElementById("chest-modal");
+  document.getElementById("calendar-view").style.display = "block";
+  document.getElementById("polaroid-view").style.display = "none";
+  chestModal.style.display = "flex";
+
+  document.getElementById("cal-month-name").textContent = MONTHS_INFO[monthIdx].name;
+
+  const grid = document.getElementById("months-grid");
+  grid.innerHTML = "";
+  MONTHS_INFO.forEach((m, idx) => {
+    const cell = document.createElement("div");
+    cell.className = "month-cell";
+    if (completedMonths[idx]) cell.classList.add("visited");
+    if (idx === monthIdx) cell.classList.add("current");
+
+    let spritesHtml = "";
+    if (idx === monthIdx) {
+      spritesHtml = '<div class="jumping-sprites"><span style="display:inline-block;width:10px;height:16px;background:#7c4a2d;border:1px solid #000;"></span><span style="display:inline-block;width:10px;height:14px;background:#ffffff;border:1px solid #000;"></span></div>';
+    }
+    cell.innerHTML = spritesHtml + "<span>" + m.name + "</span>";
+    grid.appendChild(cell);
+  });
+}
+function openPolaroidCarousel() {
+  document.getElementById("calendar-view").style.display = "none";
+  document.getElementById("polaroid-view").style.display = "flex";
+  currentSlideIndex = 0;
+  viewedSlidesSet = new Set();
+  renderPolaroidSlide();
+}
+
+function updateFinishButtonVisibility() {
+  const list = monthMedia[activeMonthIndex];
+  const finishBtn = document.getElementById("finish-month-btn");
+  if (!list || list.length === 0 || viewedSlidesSet.size >= list.length) {
+    finishBtn.style.display = "inline-flex";
+  } else {
+    finishBtn.style.display = "none";
+  }
+}
+
+function renderPolaroidSlide() {
+  const list = monthMedia[activeMonthIndex];
+  const mediaBox = document.getElementById("polaroid-media-box");
+  const captionEl = document.getElementById("polaroid-caption");
+  const counterEl = document.getElementById("polaroid-counter");
+
+  const oldVid = mediaBox.querySelector("video");
+  if (oldVid) { oldVid.pause(); oldVid.src = ""; }
+  mediaBox.innerHTML = "";
+
+  if (!list || list.length === 0) {
+    mediaBox.innerHTML = '<div style="color:#64748b;font-size:12px;padding:20px;text-align:center;">В этом месяце мы просто были счастливы рядом ♥</div>';
+    captionEl.textContent = MONTHS_INFO[activeMonthIndex].sub;
+    counterEl.textContent = "1 / 1";
+    fadeBgMusic(TARGET_BG_VOLUME, 600);
+    updateFinishButtonVisibility();
+    return;
+  }
+
+  viewedSlidesSet.add(currentSlideIndex);
+  updateFinishButtonVisibility();
+
+  const item = list[currentSlideIndex];
+  captionEl.textContent = item.caption || "";
+  counterEl.textContent = (currentSlideIndex + 1) + " / " + list.length;
+
+  if (item.type === "video") {
+    fadeBgMusic(0, 600);
+    const video = document.createElement("video");
+    video.src = item.url;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.loop = false;
+    video.controls = false;
+
+    video.onplay = () => fadeBgMusic(0, 500);
+            video.onended = () => {
+          video.pause();
+          video.currentTime = 0;
+          video.controls = true;
+          fadeBgMusic(TARGET_BG_VOLUME, 900);
+        };
+
+    video.onerror = () => fadeBgMusic(TARGET_BG_VOLUME, 900);
+
+    mediaBox.appendChild(video);
+    video.play().catch(() => { video.controls = true; });
+  } else {
+    fadeBgMusic(TARGET_BG_VOLUME, 800);
+    const img = document.createElement("img");
+    img.src = item.url;
+    img.alt = item.caption || "Воспоминание";
+    mediaBox.appendChild(img);
+  }
+}
+
+function changeSlide(delta) {
+  const list = monthMedia[activeMonthIndex];
+  if (!list || list.length <= 1) return;
+  currentSlideIndex = (currentSlideIndex + delta + list.length) % list.length;
+  renderPolaroidSlide();
+}
+
+function finishMonth() {
+  const mediaBox = document.getElementById("polaroid-media-box");
+  const vid = mediaBox.querySelector("video");
+  if (vid) vid.pause();
+
+  fadeBgMusic(TARGET_BG_VOLUME, 800);
+  completedMonths[activeMonthIndex] = true;
+  if (activeMonthIndex + 1 < 12) activeMonthIndex = activeMonthIndex + 1;
+
+  document.getElementById("chest-modal").style.display = "none";
+  gameState = "PLAYING";
+  renderSidebar();
+  updateActionButton();
+}
+
+function openFinalGiftDialog() {
+  gameState = "MODAL";
+  moveDir = 0;
+  const modal = document.getElementById("dialog-modal");
+  document.getElementById("dialog-speaker").textContent = "ЛЕРА:";
+  document.getElementById("dialog-text").textContent = "Мы прошли весь наш 2026 год! Открываешь главный подарок?";
+  document.getElementById("dialog-replies").innerHTML = '<button class="pixel-btn secondary" onclick="openFinalLetter()">Артём: Да, конечно!</button>';
+  modal.style.display = "flex";
+}
+
+function openFinalLetter() {
+  document.getElementById("dialog-modal").style.display = "none";
+  document.getElementById("letter-modal").style.display = "flex";
+}
+
+function startFinaleFireworks() {
+  document.getElementById("letter-modal").style.display = "none";
+  document.getElementById("hud").style.display = "none";
+  gameState = "FINALE_TREE";
+
+  fadeBgMusic(0, 800);
+
+  const fwAudio = document.getElementById("fireworks-audio");
+  if (fwAudio && fwAudio.src) {
+    fwAudio.volume = 0.65;
+    fwAudio.currentTime = 0;
+    fwAudio.play().catch(() => {});
+  }
+
+  let burstCount = 0;
+  const fwTimer = setInterval(() => {
+    spawnFirework(width * (0.2 + Math.random() * 0.6), height * (0.15 + Math.random() * 0.35));
+    burstCount++;
+    if (burstCount >= 14) {
+      clearInterval(fwTimer);
+      setTimeout(beginDarkEnding, 2600);
+    }
+  }, 550);
+}
+
+function spawnFirework(x, y) {
+  const colors = ["#ff4757", "#ffd43b", "#3bc9db", "#69db7c", "#da77f2", "#ffa94d"];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  for (let i = 0; i < 42; i++) {
+    const angle = (Math.PI * 2 * i) / 42;
+    const speed = 1.5 + Math.random() * 3.8;
+    fireworks.push({
+      x: x, y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      alpha: 1,
+      color: color
+    });
+  }
+}
+
+function beginDarkEnding() {
+  const fwAudio = document.getElementById("fireworks-audio");
+  if (fwAudio) fwAudio.pause();
+
+  fadeBgMusic(TARGET_BG_VOLUME, 1500);
+
+  const endingScreen = document.getElementById("ending-screen");
+  endingScreen.style.display = "flex";
+  requestAnimationFrame(() => { endingScreen.style.opacity = "1"; });
+
+  const phrase = "Всё только начинается";
+  const textEl = document.getElementById("ending-main-text");
+  let charIdx = 0;
+
+  setTimeout(() => {
+    const typeInterval = setInterval(() => {
+      textEl.textContent += phrase[charIdx];
+      charIdx++;
+      if (charIdx >= phrase.length) {
+        clearInterval(typeInterval);
+        setTimeout(() => {
+          document.getElementById("ending-sub-text").style.opacity = "1";
+        }, 700);
+      }
+    }, 130);
+  }, 2200);
+}
+function drawCharacters(x, y, isKissingPose, stepPhase, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const bounce = isKissingPose ? 0 : Math.abs(Math.sin(stepPhase)) * 3;
+  const legSwing = isKissingPose ? 0 : Math.sin(stepPhase) * 3;
+
+  const ax = Math.round(-(isKissingPose ? 10 : 16));
+  const ay = Math.round(-bounce);
+
+  ctx.fillStyle = "rgba(0,0,0,0.32)";
+  ctx.fillRect(ax - 8, 2, 16, 4);
+
+  ctx.fillStyle = "#1e40af";
+  ctx.fillRect(ax - 6, ay - 22, 5, 22 + legSwing);
+  ctx.fillRect(ax + 1, ay - 22, 5, 22 - legSwing);
+
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(ax - 7, ay - 2 + legSwing, 6, 3);
+  ctx.fillRect(ax + 1, ay - 2 - legSwing, 6, 3);
+
+  ctx.fillStyle = "#78350f";
+  ctx.fillRect(ax - 8, ay - 42, 16, 20);
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(ax - 4, ay - 40, 8, 16);
+  ctx.fillStyle = "#f5d0b5";
+  ctx.fillRect(ax + 4, ay - 28, 4, 5);
+
+  ctx.fillStyle = "#f5d0b5";
+  ctx.fillRect(ax - 7, ay - 56, 14, 14);
+  ctx.fillStyle = "#090d16";
+  ctx.fillRect(ax - 8, ay - 60, 16, 6);
+  ctx.fillRect(ax - 8, ay - 56, 4, 9);
+  ctx.fillRect(ax + 5, ay - 58, 3, 4);
+  ctx.fillStyle = "#090d16";
+  ctx.fillRect(ax + 3, ay - 51, 2, 3);
+
+  const lx = Math.round(isKissingPose ? 9 : 14);
+  const ly = Math.round(-bounce);
+
+  ctx.fillStyle = "rgba(0,0,0,0.32)";
+  ctx.fillRect(lx - 7, 2, 14, 4);
+
+  ctx.fillStyle = "#f472b6";
+  ctx.fillRect(lx - 5, ly - 19, 4, 19 - legSwing);
+  ctx.fillRect(lx + 1, ly - 19, 4, 19 + legSwing);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(lx - 5, ly - 2 - legSwing, 5, 3);
+  ctx.fillRect(lx + 1, ly - 2 + legSwing, 5, 3);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(lx - 7, ly - 37, 14, 18);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(lx - 3, ly - 35, 6, 14);
+
+  ctx.fillStyle = "#fde2d2";
+  ctx.fillRect(lx - 6, ly - 50, 12, 13);
+
+  ctx.fillStyle = "#1e293b";
+ctx.fillRect(isKissingPose ? lx - 4 : lx + 2, ly - 45, 2, 3);
+
+ctx.fillStyle = "#9a7b56";
+ctx.fillRect(lx - 8, ly - 52, 16, 6);
+ctx.fillRect(isKissingPose ? lx + 2 : lx - 8, ly - 48, 6, 24);
+ctx.fillRect(isKissingPose ? lx - 7 : lx + 5, ly - 48, 2, 16);
+ctx.fillStyle = "#b08d63";
+ctx.fillRect(isKissingPose ? lx + 3 : lx - 7, ly - 45, 2, 18);
+
+ctx.font = "8px 'Press Start 2P', monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#000";
+  ctx.fillText("Артём", ax + 1, ay - 66);
+  ctx.fillText("Лера", lx + 1, ly - 59);
+  ctx.fillStyle = "#fff";
+  ctx.fillText("Артём", ax, ay - 67);
+  ctx.fillText("Лера", lx, ly - 60);
+
+  ctx.restore();
+}
+
+function drawPineTree(x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#3e2212";
+  ctx.fillRect(-5, -14, 10, 14);
+  const layers = [
+    { w: 48, h: 24, y: -14 },
+    { w: 38, h: 22, y: -32 },
+    { w: 26, h: 20, y: -48 },
+    { w: 16, h: 16, y: -62 }
+  ];
+  layers.forEach(l => {
+    ctx.fillStyle = "#14532d";
+    ctx.beginPath();
+    ctx.moveTo(0, l.y - l.h);
+    ctx.lineTo(-l.w / 2, l.y);
+    ctx.lineTo(l.w / 2, l.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#052e16";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(-l.w * 0.28, l.y - 3, l.w * 0.56, 3);
+  });
+  ctx.restore();
+}
+
+function drawBareTree(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-4, -44, 8, 44);
+  ctx.fillRect(-16, -54, 14, 5);
+  ctx.fillRect(4, -50, 14, 5);
+  ctx.fillRect(-10, -64, 5, 14);
+  ctx.fillRect(6, -60, 5, 14);
+  ctx.restore();
+}
+
+function drawCozyHouse(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(-38, -46, 76, 46);
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-38, -46, 76, 46);
+
+  ctx.fillStyle = "#b91c1c";
+  ctx.beginPath();
+  ctx.moveTo(-46, -46);
+  ctx.lineTo(0, -80);
+  ctx.lineTo(46, -46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath();
+  ctx.moveTo(-42, -48);
+  ctx.lineTo(0, -78);
+  ctx.lineTo(42, -48);
+  ctx.lineTo(36, -44);
+  ctx.lineTo(0, -70);
+  ctx.lineTo(-36, -44);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#7f1d1d";
+  ctx.fillRect(18, -76, 10, 18);
+
+  ctx.fillStyle = "#fde047";
+  ctx.fillRect(-26, -34, 16, 16);
+  ctx.fillRect(10, -34, 16, 16);
+  ctx.strokeRect(-26, -34, 16, 16);
+  ctx.strokeRect(10, -34, 16, 16);
+
+  ctx.fillStyle = "#78350f";
+  ctx.fillRect(-7, -26, 14, 26);
+  ctx.restore();
+}
+function drawLampAndGarland(x1, y1, x2, y2) {
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(x1 - 3, y1 - 56, 6, 56);
+  ctx.fillRect(x1 - 9, y1 - 60, 18, 6);
+  ctx.fillStyle = "rgba(254, 240, 138, 0.25)";
+  ctx.beginPath();
+  ctx.arc(x1, y1 - 52, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fef08a";
+  ctx.fillRect(x1 - 5, y1 - 54, 10, 8);
+
+  if (x2 !== null) {
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 54);
+    const midX = (x1 + x2) / 2;
+    const midY = Math.max(y1, y2) - 28;
+    ctx.quadraticCurveTo(midX, midY, x2, y2 - 54);
+    ctx.stroke();
+
+    const colors = ["#ff4757", "#ffd43b", "#38bdf8", "#4ade80", "#f472b6"];
+    const tick = Math.floor(Date.now() / 400);
+    for (let t = 0.12; t <= 0.88; t += 0.15) {
+      const gx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * midX + t * t * x2;
+      const gy = (1 - t) * (1 - t) * (y1 - 54) + 2 * (1 - t) * t * midY + t * t * (y2 - 54);
+      ctx.fillStyle = colors[(Math.round(t * 10) + tick) % colors.length];
+      ctx.beginPath();
+      ctx.arc(gx, gy + 2, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawSnowDrift(x, y) {
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 16, Math.PI, 0);
+  ctx.stroke();
+}
+
+function drawSnowman(x, y) {
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(x, y - 10, 11, 0, Math.PI * 2);
+  ctx.arc(x, y - 26, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(x - 8, y - 20, 16, 4);
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(x + 2, y - 27, 6, 3);
+}
+
+function drawChest(x, y, isDone, monthName) {
+  ctx.fillStyle = isDone ? "#64748b" : "#b45309";
+  ctx.fillRect(x - 20, y - 26, 40, 26);
+  ctx.strokeStyle = "#1c1608";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x - 20, y - 26, 40, 26);
+
+  ctx.fillStyle = isDone ? "#cbd5e1" : "#fbbf24";
+  ctx.fillRect(x - 20, y - 18, 40, 4);
+  ctx.fillRect(x - 4, y - 21, 8, 10);
+
+  ctx.fillStyle = isDone ? "#dcfce7" : "#fff8e7";
+  ctx.fillRect(x - 42, y + 8, 84, 18);
+  ctx.strokeStyle = "#1c1608";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 42, y + 8, 84, 18);
+
+  ctx.font = "8px 'Press Start 2P', monospace";
+  ctx.fillStyle = isDone ? "#14532d" : "#1c1608";
+  ctx.textAlign = "center";
+  ctx.fillText(isDone ? "✓ " + monthName : monthName, x, y + 20);
+}
+
+function drawBigGift(x, y) {
+  ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.beginPath();
+  ctx.arc(x, y - 10, 72, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(x - 36, y - 64, 72, 64);
+  ctx.strokeStyle = "#1c1608";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x - 36, y - 64, 72, 64);
+
+  ctx.fillStyle = "#dc2626";
+  ctx.fillRect(x - 40, y - 74, 80, 14);
+  ctx.strokeRect(x - 40, y - 74, 80, 14);
+
+  ctx.fillStyle = "#facc15";
+  ctx.fillRect(x - 8, y - 74, 16, 74);
+  ctx.fillRect(x - 22, y - 86, 18, 12);
+  ctx.fillRect(x + 4, y - 86, 18, 12);
+
+  ctx.font = "11px 'Press Start 2P', monospace";
+  ctx.fillStyle = "#1c1608";
+  ctx.textAlign = "center";
+  ctx.fillText("2027", x + 2, y + 20);
+  ctx.fillStyle = "#facc15";
+  ctx.fillText("2027", x, y + 18);
+}
+
+function drawHugeDecoratedTree(cx, baseY) {
+  ctx.fillStyle = "#451a03";
+  ctx.fillRect(cx - 22, baseY - 45, 44, 45);
+  const tiers = [
+    { w: 260, h: 110, y: baseY - 45 },
+    { w: 220, h: 100, y: baseY - 115 },
+    { w: 175, h: 90, y: baseY - 180 },
+    { w: 130, h: 80, y: baseY - 240 },
+    { w: 85, h: 70, y: baseY - 295 }
+  ];
+  tiers.forEach((t, idx) => {
+    ctx.fillStyle = idx % 2 === 0 ? "#15803d" : "#166534";
+    ctx.beginPath();
+    ctx.moveTo(cx, t.y - t.h);
+    ctx.lineTo(cx - t.w / 2, t.y);
+    ctx.lineTo(cx + t.w / 2, t.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#052e16";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+  const time = Date.now() * 0.004;
+  const bulbColors = ["#ff4757", "#ffd43b", "#38bdf8", "#f472b6", "#a3e635"];
+  for (let i = 0; i < 36; i++) {
+    const row = i % 5;
+    const t = tiers[row];
+    const offsetRatio = ((i * 37) % 100) / 100 - 0.5;
+    const bx = cx + offsetRatio * (t.w * 0.65);
+    const by = t.y - 14 - ((i * 19) % 35);
+    ctx.fillStyle = bulbColors[(i + Math.floor(time)) % bulbColors.length];
+    ctx.beginPath();
+    ctx.arc(bx, by, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const topTier = tiers[tiers.length - 1];
+  const starY = topTier.y - topTier.h - 8;
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.arc(cx, starY, 16, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function renderLoop() {
+  if (gameState === "PLAYING" && moveDir !== 0) {
+    playerProgress = Math.max(0, Math.min(13, playerProgress + moveDir * 0.014));
+    walkFrame += 0.22;
+    updateActionButton();
+    for (let i = 0; i < 12; i++) {
+      if (Math.abs(playerProgress - (i + 1)) < 0.35 && !completedMonths[i]) {
+        triggerChapterBanner(i);
+      }
+    }
+  }
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  if (gameState === "FINALE_TREE") {
+    skyGrad.addColorStop(0, "#090d16");
+    skyGrad.addColorStop(1, "#1e293b");
+  } else {
+    skyGrad.addColorStop(0, "#334155");
+    skyGrad.addColorStop(0.28, "#94a3b8");
+    skyGrad.addColorStop(0.65, "#cbd5e1");
+    skyGrad.addColorStop(1, "#94a3b8");
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  if (gameState === "FINALE_TREE") {
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, height * 0.78, width, height * 0.22);
+    drawHugeDecoratedTree(width * 0.5, height * 0.8);
+    drawCharacters(width * 0.5 - 165, height * 0.8, true, 0, 1.55);
+  } else {
+    const playerPt = getPathPoint(playerProgress);
+    const camX = gameState === "START" ? 0 : Math.max(0, playerPt.x - width * 0.35);
+
+    ctx.save();
+    ctx.translate(-camX, 0);
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 48;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let p = 0; p <= 13.2; p += 0.1) {
+      const pt = getPathPoint(p);
+      if (p === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 38;
+    ctx.stroke();
+
+    for (let i = 0; i <= 14; i++) {
+      const basePt = getPathPoint(i);
+      const nextPt = getPathPoint(i + 0.5);
+
+      drawPineTree(basePt.x - 110, basePt.y - 80, 1.05);
+      drawPineTree(basePt.x + 95, basePt.y - 95, 1.15);
+      drawPineTree(basePt.x + 125, basePt.y + 95, 1.25);
+      drawPineTree(basePt.x - 85, basePt.y + 115, 1.1);
+      drawBareTree(basePt.x - 30, basePt.y - 105);
+      drawBareTree(basePt.x + 40, basePt.y + 105);
+      drawSnowDrift(basePt.x - 130, basePt.y + 50);
+      drawSnowDrift(basePt.x + 140, basePt.y - 45);
+
+      drawLampAndGarland(basePt.x - 35, basePt.y - 30, nextPt.x - 35, nextPt.y - 30);
+
+      if (i % 2 === 0) {
+        drawCozyHouse(basePt.x + 25, basePt.y - 115);
+      } else {
+        drawSnowman(basePt.x - 55, basePt.y + 75);
+        drawCozyHouse(basePt.x - 20, basePt.y + 155);
+      }
+    }
+
+    const nextMonthIdx = completedMonths.findIndex(v => !v);
+    const targetProgress = nextMonthIdx !== -1 ? nextMonthIdx + 1 : 13;
+    if (gameState === "PLAYING" && playerProgress < targetProgress) {
+      const pulseOffset = (Date.now() * 0.003) % 1;
+      for (let p = playerProgress + 0.18; p < targetProgress - 0.12; p += 0.18) {
+        const arrowPt = getPathPoint(p + pulseOffset * 0.08);
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#1c1608";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(arrowPt.x + 7, arrowPt.y);
+        ctx.lineTo(arrowPt.x - 5, arrowPt.y - 6);
+        ctx.lineTo(arrowPt.x - 5, arrowPt.y + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const cPt = getPathPoint(i + 1);
+      drawChest(cPt.x, cPt.y - 6, completedMonths[i], MONTHS_INFO[i].name);
+    }
+
+    const giftPt = getPathPoint(13);
+    drawBigGift(giftPt.x, giftPt.y);
+
+    if (gameState === "START") {
+      drawCharacters(width * 0.2, height * 0.53, true, 0, 1);
+    } else {
+      drawCharacters(playerPt.x, playerPt.y, moveDir === 0, walkFrame, 1);
+    }
+
+    ctx.restore();
+  }
+
+  ctx.fillStyle = "#ffffff";
+  snowflakes.forEach(s => {
+    s.y += s.speedY;
+    s.x += s.speedX;
+    if (s.y > height) { s.y = -5; s.x = Math.random() * width; }
+    if (s.x > width) s.x = 0;
+    if (s.x < 0) s.x = width;
+    ctx.fillRect(s.x, s.y, s.r, s.r);
+  });
+
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const f = fireworks[i];
+    f.x += f.vx;
+    f.y += f.vy;
+    f.vy += 0.04;
+    f.alpha -= 0.016;
+    if (f.alpha <= 0) {
+      fireworks.splice(i, 1);
+      continue;
+    }
+    ctx.globalAlpha = f.alpha;
+    ctx.fillStyle = f.color;
+    ctx.fillRect(f.x, f.y, 4, 4);
+    ctx.globalAlpha = 1;
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+loadAllYandexResources();
+renderLoop();
+</script>
+</body>
+</html>
